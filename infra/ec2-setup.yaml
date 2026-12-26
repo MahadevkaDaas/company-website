@@ -23,8 +23,28 @@ Resources:
             Principal:
               Service: ec2.amazonaws.com
             Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/AmazonEC2RoleforAWSCodeDeploy
+      Policies:
+        - PolicyName: CodeDeployAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:GetObjectVersion
+                  - s3:GetBucketLocation
+                Resource:
+                  - arn:aws:s3:::*
+                  - arn:aws:s3:::*/*
+              - Effect: Allow
+                Action: codedeploy-commands-secure:*
+                Resource: '*'
+              - Effect: Allow
+                Action:
+                  - ssm:UpdateInstanceInformation
+                  - ssmmessages:*
+                  - ec2messages:*
+                Resource: '*'
 
   InstanceProfile:
     Type: AWS::IAM::InstanceProfile
@@ -57,12 +77,22 @@ Resources:
         Fn::Base64:
           Fn::Sub: |
             #!/bin/bash
-            dnf install -y java-17-amazon-corretto-devel ruby wget
+            dnf install -y java-17-amazon-corretto-devel ruby wget awscli2 amazon-ssm-agent
             wget "https://aws-codedeploy-${AWS::Region}.s3.${AWS::Region}.amazonaws.com/latest/install"
             chmod +x install
             ./install auto
             systemctl enable --now codedeploy-agent
+            systemctl enable --now amazon-ssm-agent
+
+  ArtifactBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'company-jenkins-${AWS::AccountId}'
+      VersioningConfiguration:
+        Status: Enabled
 
 Outputs:
   InstanceId:
     Value: !Ref WebServer
+  ArtifactBucket:
+    Value: !Ref ArtifactBucket
