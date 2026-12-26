@@ -1,0 +1,13 @@
+version: 0.2
+
+phases:
+  build:
+    commands:
+      - chmod +x scripts/*.sh
+      - mvn -B package
+
+artifacts:
+  files:
+    - target/app.jar
+    - appspec.yml
+    - scripts/**/*
